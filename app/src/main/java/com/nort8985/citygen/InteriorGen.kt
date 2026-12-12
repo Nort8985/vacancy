@@ -158,9 +158,9 @@ object InteriorGen {
 
         // ---- spawn
         if (fromStreet) {
-            w.spawnX = 3.5f
+            w.spawnX = 3.7f
             w.spawnY = 0f
-            w.spawnZ = 1.5f
+            w.spawnZ = 3.2f
             w.spawnYaw = 3.14159f
         } else {
             w.spawnX = 6.0f

@@ -35,7 +35,7 @@ class UiRenderer(private val font: FontAtlas) {
         screenW = w.toFloat()
         screenH = h.toFloat()
         count = 0
-        scale = (h / 620f).coerceIn(0.75f, 2.6f)
+        scale = (h / 560f).coerceIn(0.9f, 2.8f)
         Mat4.ortho(ortho, 0f, screenW, screenH, 0f)
     }
 
