@@ -26,7 +26,7 @@ class FontAtlas {
         val canvas = Canvas(bmp)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = Color.WHITE
-        paint.textSize = 27f
+        paint.textSize = 25f
         paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
         paint.textAlign = Paint.Align.LEFT
 
@@ -77,7 +77,7 @@ class FontAtlas {
     private fun put(canvas: Canvas, paint: Paint, ch: Char, idx: Int) {
         val c = idx % cols
         val r = idx / cols
-        canvas.drawText(ch.toString(), (c * cell + 2).toFloat(), (r * cell + 27).toFloat(), paint)
+        canvas.drawText(ch.toString(), (c * cell + 2).toFloat(), (r * cell + 26).toFloat(), paint)
         map[ch] = idx
     }
 
@@ -88,28 +88,27 @@ class FontAtlas {
         return if (q != null) q else 0
     }
 
-    /** solid uv inside the white cell; output u0,v0,u1,v1 */
+    /**
+     * uv of the solid white cell centre. Bitmaps are uploaded row 0 first, so t = 0 is the
+     * TOP of the atlas image - no vertical flip is needed for the texture coordinates.
+     */
     fun solidUV(out: FloatArray) {
-        val c = 255 % cols
-        val r = 255 / cols
-        val u0 = (c + 0.25f) / cols
-        val u1 = (c + 0.75f) / cols
-        val vt = 1f - (r + 0.25f) / cols
-        val vb = 1f - (r + 0.75f) / cols
-        out[0] = u0
-        out[1] = vb
-        out[2] = u1
-        out[3] = vt
+        val u = (255 % cols + 0.5f) / cols
+        val v = (255 / cols + 0.5f) / cols
+        out[0] = u
+        out[1] = v
+        out[2] = u
+        out[3] = v
     }
 
-    /** glyph uv; output u0,v0(bottom),u1,v1(top) */
+    /** glyph uv; output u0, v(bottom), u1, v(top) */
     fun glyphUV(ch: Char, out: FloatArray) {
         val idx = cellOf(ch)
         val c = idx % cols
         val r = idx / cols
         out[0] = c.toFloat() / cols
-        out[1] = 1f - (r + 1).toFloat() / cols
+        out[1] = (r + 1).toFloat() / cols
         out[2] = (c + 1).toFloat() / cols
-        out[3] = 1f - r.toFloat() / cols
+        out[3] = r.toFloat() / cols
     }
 }
