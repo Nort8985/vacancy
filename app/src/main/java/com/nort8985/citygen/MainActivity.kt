@@ -8,6 +8,9 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import kotlin.math.sqrt
+import javax.microedition.khronos.egl.EGL10
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.egl.EGLDisplay
 
 class MainActivity : Activity() {
 
@@ -33,7 +36,7 @@ class MainActivity : Activity() {
 
         surface = GLSurfaceView(this)
         surface.setEGLContextClientVersion(3)
-        surface.setEGLConfigChooser(8, 8, 8, 8, 16, 0)
+        surface.setEGLConfigChooser(FallbackConfigChooser())
         surface.setRenderer(GameRenderer(game, font, input))
         surface.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         surface.setOnTouchListener { _, ev -> handleTouch(ev) }
@@ -171,5 +174,30 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         surface.onPause()
+    }
+}
+
+/**
+ * Tries RGBA8888 + 24 bit depth first (crisp depth buffer, no z-fighting on facades),
+ * then falls back to 16 bit and finally to whatever the driver offers.
+ */
+class FallbackConfigChooser : GLSurfaceView.EGLConfigChooser {
+    override fun chooseConfig(egl: EGL10, display: EGLDisplay): EGLConfig {
+        val candidates = arrayOf(
+            intArrayOf(0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3021, 8, 0x3025, 24, 0x3038),
+            intArrayOf(0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3021, 8, 0x3025, 16, 0x3038),
+            intArrayOf(0x3024, 5, 0x3023, 6, 0x3022, 5, 0x3025, 16, 0x3038),
+            intArrayOf(0x3025, 16, 0x3038)
+        )
+        for (attrs in candidates) {
+            val configs = arrayOfNulls<EGLConfig>(1)
+            val num = IntArray(1)
+            val ok = egl.eglChooseConfig(display, attrs, configs, 1, num)
+            if (ok && num[0] > 0) {
+                val cfg = configs[0]
+                if (cfg != null) return cfg
+            }
+        }
+        throw IllegalStateException("no suitable EGL config")
     }
 }

@@ -94,7 +94,11 @@ class GameRenderer(
         GLES30.glDepthMask(true)
 
         val aspect = width.toFloat() / height.toFloat()
-        Mat4.perspective(proj, 72f, aspect, 0.08f, 620f)
+        if (w.kind == WorldKind.STREET) {
+            Mat4.perspective(proj, 72f, aspect, 0.15f, 560f)
+        } else {
+            Mat4.perspective(proj, 72f, aspect, 0.06f, 60f)
+        }
         val p = game.player
         Mat4.view(viewM, p.x, p.eyeY(), p.z, p.yaw, p.pitch)
         Mat4.multiply(vp, proj, viewM)
@@ -173,7 +177,8 @@ class GameRenderer(
             Hud.actionVisible = true
             ui.circle(ax, ay, ar, 0.10f, 0.62f, 0.36f, 0.72f)
             ui.ring(ax, ay, ar, 2.6f * s, 1f, 1f, 1f, 0.85f)
-            ui.textCentered("ВОЙТИ", ax, ay - 9f * s, 19f * s, 1f, 1f, 1f, 1f)
+            val act = if (near.kind == InteractKind.ENTER_BUILDING || near.kind == InteractKind.OPEN_APARTMENT) "ВОЙТИ" else "ВЫЙТИ"
+            ui.textCentered(act, ax, ay - 9f * s, 19f * s, 1f, 1f, 1f, 1f)
             // label
             val ls = 17f * s
             val lw = ui.textWidth(near.label, ls) + 22f * s

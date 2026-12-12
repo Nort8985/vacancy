@@ -268,14 +268,14 @@ object CityGen {
         }
         if (b.doorSide == 0 || b.doorSide == 2) {
             w.mesh.quad(
-                px - 0.55f, 2.55f, pz - 0.01f * nz, px + 0.55f, 2.55f, pz - 0.01f * nz,
-                px + 0.55f, 3.35f, pz - 0.01f * nz, px - 0.55f, 3.35f, pz - 0.01f * nz,
+                px - 0.55f, 2.55f, pz - 0.05f * nz, px + 0.55f, 2.55f, pz - 0.05f * nz,
+                px + 0.55f, 3.35f, pz - 0.05f * nz, px - 0.55f, 3.35f, pz - 0.05f * nz,
                 nx, 0f, nz, 0.10f, 0.35f, 0.55f
             )
         } else {
             w.mesh.quad(
-                px - 0.01f * nx, 2.55f, pz - 0.55f, px - 0.01f * nx, 2.55f, pz + 0.55f,
-                px - 0.01f * nx, 3.35f, pz + 0.55f, px - 0.01f * nx, 3.35f, pz - 0.55f,
+                px - 0.05f * nx, 2.55f, pz - 0.55f, px - 0.05f * nx, 2.55f, pz + 0.55f,
+                px - 0.05f * nx, 3.35f, pz + 0.55f, px - 0.05f * nx, 3.35f, pz - 0.55f,
                 nx, 0f, nz, 0.10f, 0.35f, 0.55f
             )
         }
@@ -305,39 +305,39 @@ object CityGen {
         val hw = ww * 0.5f
         when (side) {
             0 -> {
-                val z = b.z0 - 0.03f
+                val z = b.z0 - 0.05f
                 w.mesh.quad(along - hw - 0.09f, wy0 - 0.09f, z, along + hw + 0.09f, wy0 - 0.09f, z,
                     along + hw + 0.09f, wy1 + 0.09f, z, along - hw - 0.09f, wy1 + 0.09f, z,
                     0f, 0f, -1f, frameR, frameG, frameB)
-                w.mesh.quad(along - hw, wy0, z - 0.012f, along + hw, wy0, z - 0.012f,
-                    along + hw, wy1, z - 0.012f, along - hw, wy1, z - 0.012f,
+                w.mesh.quad(along - hw, wy0, z - 0.055f, along + hw, wy0, z - 0.055f,
+                    along + hw, wy1, z - 0.055f, along - hw, wy1, z - 0.055f,
                     if (isLit) 0f else 0f, 0f, if (isLit) 0f else -1f, gr, gg, gb)
             }
             2 -> {
-                val z = b.z1 + 0.03f
+                val z = b.z1 + 0.05f
                 w.mesh.quad(along + hw + 0.09f, wy0 - 0.09f, z, along - hw - 0.09f, wy0 - 0.09f, z,
                     along - hw - 0.09f, wy1 + 0.09f, z, along + hw + 0.09f, wy1 + 0.09f, z,
                     0f, 0f, 1f, frameR, frameG, frameB)
-                w.mesh.quad(along + hw, wy0, z + 0.012f, along - hw, wy0, z + 0.012f,
-                    along - hw, wy1, z + 0.012f, along + hw, wy1, z + 0.012f,
+                w.mesh.quad(along + hw, wy0, z + 0.055f, along - hw, wy0, z + 0.055f,
+                    along - hw, wy1, z + 0.055f, along + hw, wy1, z + 0.055f,
                     if (isLit) 0f else 0f, 0f, if (isLit) 0f else 1f, gr, gg, gb)
             }
             1 -> {
-                val x = b.x1 + 0.03f
+                val x = b.x1 + 0.05f
                 w.mesh.quad(x, wy0 - 0.09f, along - hw - 0.09f, x, wy0 - 0.09f, along + hw + 0.09f,
                     x, wy1 + 0.09f, along + hw + 0.09f, x, wy1 + 0.09f, along - hw - 0.09f,
                     1f, 0f, 0f, frameR, frameG, frameB)
-                w.mesh.quad(x + 0.012f, wy0, along - hw, x + 0.012f, wy0, along + hw,
-                    x + 0.012f, wy1, along + hw, x + 0.012f, wy1, along - hw,
+                w.mesh.quad(x + 0.055f, wy0, along - hw, x + 0.055f, wy0, along + hw,
+                    x + 0.055f, wy1, along + hw, x + 0.055f, wy1, along - hw,
                     if (isLit) 0f else 1f, 0f, 0f, gr, gg, gb)
             }
             else -> {
-                val x = b.x0 - 0.03f
+                val x = b.x0 - 0.05f
                 w.mesh.quad(x, wy0 - 0.09f, along + hw + 0.09f, x, wy0 - 0.09f, along - hw - 0.09f,
                     x, wy1 + 0.09f, along - hw - 0.09f, x, wy1 + 0.09f, along + hw + 0.09f,
                     -1f, 0f, 0f, frameR, frameG, frameB)
-                w.mesh.quad(x - 0.012f, wy0, along + hw, x - 0.012f, wy0, along - hw,
-                    x - 0.012f, wy1, along - hw, x - 0.012f, wy1, along + hw,
+                w.mesh.quad(x - 0.055f, wy0, along + hw, x - 0.055f, wy0, along - hw,
+                    x - 0.055f, wy1, along - hw, x - 0.055f, wy1, along + hw,
                     if (isLit) 0f else -1f, 0f, 0f, gr, gg, gb)
             }
         }
