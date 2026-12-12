@@ -144,14 +144,16 @@ object InteriorGen {
         w.mesh.box(1.0f, 0.15f, 8.4f, 1.2f, 0.9f, 9.0f, 0.20f, 0.22f, 0.26f)
         w.solid(1.0f, 0f, 8.4f, 1.2f, 0.9f, 9.0f)
 
-        // ---- interactions
+        // ---- interactions (every floor, every apartment)
         w.interact(3.5f, 1.0f, 0.7f, "Выйти на улицу", InteractKind.EXIT_TO_STREET, 0, 0)
         val doorZ = apartmentDoorZones(nApt)
-        for (a in 0 until nApt) {
-            val zc = (doorZ[a * 2] + doorZ[a * 2 + 1]) * 0.5f
-            val number = floorIndex * nApt + a + 1
-            val rooms = 1 + ((spec.seed + a * 13 + floorIndex * 7) % 2L).toInt()
-            w.interact(6.55f, floorIndex * FH + 1.1f, zc, "Квартира №$number  ·  комн: $rooms", InteractKind.OPEN_APARTMENT, floorIndex, a)
+        for (f in 0 until floors) {
+            for (a in 0 until nApt) {
+                val zc = (doorZ[a * 2] + doorZ[a * 2 + 1]) * 0.5f
+                val number = f * nApt + a + 1
+                val rooms = roomCount(spec, f, a)
+                w.interact(6.55f, f * FH + 1.1f, zc, "Квартира №$number · комн: $rooms", InteractKind.OPEN_APARTMENT, f, a)
+            }
         }
 
         // ---- spawn
@@ -167,6 +169,12 @@ object InteriorGen {
             w.spawnYaw = 1.5708f
         }
         return w
+    }
+
+    /** how many rooms the apartment (floor, apt) of this building will have */
+    fun roomCount(spec: BuildingSpec, floor: Int, apt: Int): Int {
+        val rng = Rng(spec.seed * 7919L + floor * 131L + apt * 17L)
+        return 2 + rng.pick(2)
     }
 
     private fun apartmentDoorZones(nApt: Int): FloatArray {
@@ -244,7 +252,7 @@ object InteriorGen {
 
         val nApt = spec.apartmentsPerFloor
         val number = floorIndex * nApt + aptIndex + 1
-        val zoneCount = 2 + rng.pick(2)
+        val zoneCount = 2 + Rng(seed).pick(2)
         w.title = "Квартира №$number · ${zoneCount} комн."
 
         // structural slab + ceiling
