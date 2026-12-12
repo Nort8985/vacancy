@@ -130,7 +130,7 @@ class Player {
             val dy = it.y - ey
             if (abs(dy) > 2.4f) continue
             val d2 = dx * dx + dz * dz
-            if (d2 > 3.0f * 3.0f) continue
+            if (d2 > 2.4f * 2.4f) continue
             if (d2 < bestD) {
                 bestD = d2
                 best = it
