@@ -50,17 +50,18 @@ class Player {
 
     private fun tryMove(w: World, dx: Float, dz: Float) {
         if (dx == 0f && dz == 0f) return
+        val escaped = isBlocked(w, x, z)
         val nx = x + dx
-        if (!blocked(w, nx, z)) {
+        if (escaped || !isBlocked(w, nx, z)) {
             x = nx
         }
         val nz = z + dz
-        if (!blocked(w, x, nz)) {
+        if (escaped || !isBlocked(w, x, nz)) {
             z = nz
         }
     }
 
-    private fun blocked(w: World, px: Float, pz: Float): Boolean {
+    fun isBlocked(w: World, px: Float, pz: Float): Boolean {
         val lo = y + 0.42f
         val hi = y + 1.5f
         for (c in w.colliders) {
@@ -84,6 +85,28 @@ class Player {
             vy = 0f
         }
         y = ny
+    }
+
+    /** find a free standing spot around the wanted spawn point */
+    fun placeAt(w: World, px: Float, pz: Float) {
+        x = px
+        z = pz
+        if (!isBlocked(w, px, pz)) return
+        var step = 0.4f
+        while (step < 9f) {
+            var a = 0f
+            while (a < 6.2831853f) {
+                val tx = px + kotlin.math.cos(a) * step
+                val tz = pz + kotlin.math.sin(a) * step
+                if (!isBlocked(w, tx, tz)) {
+                    x = tx
+                    z = tz
+                    return
+                }
+                a += 0.6f
+            }
+            step += 0.4f
+        }
     }
 
     fun supportHeight(w: World, px: Float, pz: Float): Float {

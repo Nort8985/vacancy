@@ -19,6 +19,7 @@ class MainActivity : Activity() {
     private val input = Input()
     private val font = FontAtlas()
 
+    private var ready = false
     private var movePointer = -1
     private var lookPointer = -1
     private var lastLookX = 0f
@@ -32,7 +33,18 @@ class MainActivity : Activity() {
             WindowManager.LayoutParams.FLAG_FULLSCREEN
         )
 
-        game = Game(System.nanoTime() and 0x7ffffffL)
+        try {
+            game = Game(System.nanoTime() and 0x7ffffffL)
+        } catch (t: Throwable) {
+            val tv = android.widget.TextView(this)
+            tv.text = "Не удалось сгенерировать город:\n\n" + android.util.Log.getStackTraceString(t)
+            tv.setTextColor(0xFFFFFFFF.toInt())
+            tv.setBackgroundColor(0xFF101418.toInt())
+            tv.textSize = 12f
+            tv.setPadding(32, 64, 32, 32)
+            setContentView(tv)
+            return
+        }
 
         surface = GLSurfaceView(this)
         surface.setEGLContextClientVersion(3)
@@ -42,6 +54,7 @@ class MainActivity : Activity() {
         surface.setOnTouchListener { _, ev -> handleTouch(ev) }
 
         setContentView(surface)
+        ready = true
         hideSystemUi()
     }
 
@@ -160,20 +173,19 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (!game.onBack()) {
-            super.onBackPressed()
-        }
+        if (ready && game.onBack()) return
+        super.onBackPressed()
     }
 
     override fun onResume() {
         super.onResume()
-        surface.onResume()
+        if (ready) surface.onResume()
         hideSystemUi()
     }
 
     override fun onPause() {
         super.onPause()
-        surface.onPause()
+        if (ready) surface.onPause()
     }
 }
 

@@ -42,6 +42,7 @@ class Game(startSeed: Long) {
     private fun setWorld(w: World) {
         world = w
         player.spawnIn(w)
+        player.placeAt(w, player.x, player.z)
         needsUpload = true
         near = null
         hintTimer = 4f
@@ -83,15 +84,14 @@ class Game(startSeed: Long) {
         setWorld(city.world)
         if (b != null) {
             // step out of the door and face away from it
-            val dx = b.doorFrontX()
-            val dz = b.doorFrontZ()
-            player.x = dx.coerceIn(b.x0 - 12f, b.x1 + 12f)
-            player.z = dz
-            if (b.doorSide == 0) { player.z -= 1.6f; player.yaw = 3.14159f }
-            if (b.doorSide == 2) { player.z += 1.6f; player.yaw = 0f }
-            if (b.doorSide == 1) { player.x += 1.6f; player.yaw = 1.5708f }
-            if (b.doorSide == 3) { player.x -= 1.6f; player.yaw = -1.5708f }
-            player.y = 0.15f
+            var sx = b.doorFrontX()
+            var sz = b.doorFrontZ()
+            if (b.doorSide == 0) { sz -= 1.8f; player.yaw = 3.14159f }
+            if (b.doorSide == 2) { sz += 1.8f; player.yaw = 0f }
+            if (b.doorSide == 1) { sx += 1.8f; player.yaw = 1.5708f }
+            if (b.doorSide == 3) { sx -= 1.8f; player.yaw = -1.5708f }
+            player.placeAt(world, sx, sz)
+            player.y = 0.2f
         }
         toast("Улица")
     }
