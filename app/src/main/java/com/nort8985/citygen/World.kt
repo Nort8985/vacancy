@@ -54,6 +54,8 @@ object WorldKind {
 
 class World {
     val mesh = MeshBuilder(1 shl 18)
+    /** textured surfaces: walls, roads, floors (drawn with the texture array bound) */
+    val tex = MeshBuilder(1 shl 17)
     val colliders = ArrayList<Collider>()
     val supports = ArrayList<Support>()
     val interactables = ArrayList<Interactable>()

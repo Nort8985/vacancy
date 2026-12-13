@@ -43,25 +43,25 @@ object InteriorGen {
         w.mesh.box(-0.2f, -0.3f, -0.2f, WW + 0.2f, 0f, WD + 0.2f, 0.42f, 0.41f, 0.39f)
         w.flat(0f, 0f, WW, WD, 0f)
         // ceramic floor of the entrance hall
-        w.mesh.rectY(0f, 0f, WW, WD, 0.012f, true, 0.50f, 0.48f, 0.44f)
+        w.tex.rectYTex(0f, 0f, WW, WD, 0.012f, 0.72f, 0.70f, 0.66f, TexLayer.TILE, 0.5f)
 
         // ---- outer walls
         val doorX0 = 2.9f
         val doorX1 = 4.1f
         // front wall z in [-0.2, 0]
-        w.mesh.box(-0.2f, 0f, -0.2f, doorX0, totalH, 0f, wallCol, wallColG, wallColB)
-        w.mesh.box(doorX1, 0f, -0.2f, WW + 0.2f, totalH, 0f, wallCol, wallColG, wallColB)
-        w.mesh.box(doorX0, 2.3f, -0.2f, doorX1, totalH, 0f, wallCol, wallColG, wallColB)
+        w.tex.boxTex(-0.2f, 0f, -0.2f, doorX0, totalH, 0f, wallCol, wallColG, wallColB, TexLayer.WALL_A, 0.45f)
+        w.tex.boxTex(doorX1, 0f, -0.2f, WW + 0.2f, totalH, 0f, wallCol, wallColG, wallColB, TexLayer.WALL_A, 0.45f)
+        w.tex.boxTex(doorX0, 2.3f, -0.2f, doorX1, totalH, 0f, wallCol, wallColG, wallColB, TexLayer.WALL_A, 0.45f)
         // street door leaf
         w.mesh.box(doorX0 + 0.05f, 0f, -0.18f, doorX1 - 0.05f, 2.25f, -0.02f, 0.26f, 0.36f, 0.32f)
         w.mesh.glowBox(doorX0 + 0.45f, 0.9f, 0.02f, doorX0 + 0.95f, 1.75f, 0.08f, 0.70f, 0.80f, 0.86f)
         w.solid(-0.4f, 0f, -0.4f, WW + 0.4f, totalH, 0.02f)
 
         // left wall
-        w.mesh.box(-0.2f, 0f, 0f, 0f, totalH, WD, wallCol * 0.96f, wallColG * 0.96f, wallColB * 0.94f)
+        w.tex.boxTex(-0.2f, 0f, 0f, 0f, totalH, WD, wallCol * 0.96f, wallColG * 0.96f, wallColB * 0.94f, TexLayer.WALL_A, 0.45f)
         w.solid(-0.4f, 0f, 0f, 0.02f, totalH, WD)
         // back wall
-        w.mesh.box(0f, 0f, WD, WW, totalH, WD + 0.2f, wallCol, wallColG, wallColB)
+        w.tex.boxTex(0f, 0f, WD, WW, totalH, WD + 0.2f, wallCol, wallColG, wallColB, TexLayer.WALL_A, 0.45f)
         w.solid(0f, 0f, WD - 0.02f, WW, totalH, WD + 0.4f)
         // right wall with apartment doors
         buildApartmentWall(w, spec, totalH, nApt, wallCol, wallColG, wallColB)
@@ -78,9 +78,9 @@ object InteriorGen {
             w.mesh.glowBox(6.72f, y + 2.1f, 0.3f, 6.78f, y + 2.5f, 0.6f, 0.95f, 0.88f, 0.55f)
             if (f > 0) {
                 // landing slab with a hole above the flight below
-                w.mesh.box(STAIRX1, y - 0.26f, 0f, WW, y, WD, 0.62f, 0.60f, 0.57f)
-                w.mesh.box(0f, y - 0.26f, 0f, STAIRX1, y, STAIRZ0, 0.62f, 0.60f, 0.57f)
-                w.mesh.box(0f, y - 0.26f, STAIRZ1, STAIRX1, y, WD, 0.62f, 0.60f, 0.57f)
+                w.tex.boxTex(STAIRX1, y - 0.26f, 0f, WW, y, WD, 0.78f, 0.76f, 0.72f, TexLayer.TILE, 0.5f)
+                w.tex.boxTex(0f, y - 0.26f, 0f, STAIRX1, y, STAIRZ0, 0.78f, 0.76f, 0.72f, TexLayer.TILE, 0.5f)
+                w.tex.boxTex(0f, y - 0.26f, STAIRZ1, STAIRX1, y, WD, 0.78f, 0.76f, 0.72f, TexLayer.TILE, 0.5f)
                 w.flat(STAIRX1, 0f, WW, WD, y)
                 w.flat(0f, 0f, STAIRX1, STAIRZ0, y)
                 w.flat(0f, STAIRZ1, STAIRX1, WD, y)
@@ -88,7 +88,7 @@ object InteriorGen {
         }
 
         // top ceiling
-        w.mesh.box(-0.2f, totalH, -0.2f, WW + 0.2f, totalH + 0.3f, WD + 0.2f, 0.55f, 0.54f, 0.52f)
+        w.tex.boxTex(-0.2f, totalH, -0.2f, WW + 0.2f, totalH + 0.3f, WD + 0.2f, 0.86f, 0.85f, 0.83f, TexLayer.CEILING, 0.4f)
 
         // ---- flights of stairs
         for (k in 0 until floors - 1) {
@@ -258,7 +258,7 @@ object InteriorGen {
         // structural slab + ceiling
         w.mesh.box(-0.25f, -0.3f, -0.25f, AW + 0.25f, 0f, AD + 0.25f, 0.40f, 0.38f, 0.36f)
         w.flat(-0.25f, -0.25f, AW + 0.25f, AD + 0.25f, 0f)
-        w.mesh.box(-0.25f, AH, -0.25f, AW + 0.25f, AH + 0.3f, AD + 0.25f, 0.90f, 0.89f, 0.86f)
+        w.tex.boxTex(-0.25f, AH, -0.25f, AW + 0.25f, AH + 0.3f, AD + 0.25f, 0.90f, 0.89f, 0.86f, TexLayer.CEILING, 0.4f)
 
         val hallZ = 2.1f
         val doorX0 = 1.1f
@@ -293,23 +293,23 @@ object InteriorGen {
 
         // ---------------- hallway (z 0..hallZ)
         val hallFloor = floatArrayOf(0.62f, 0.52f, 0.38f)
-        w.mesh.rectY(-0.2f, -0.2f, AW + 0.2f, hallZ, 0.012f, true, hallFloor[0], hallFloor[1], hallFloor[2])
+        w.tex.rectYTex(-0.2f, -0.2f, AW + 0.2f, hallZ, 0.012f, hallFloor[0] + 0.2f, hallFloor[1] + 0.2f, hallFloor[2] + 0.2f, TexLayer.PARQUET, 0.45f)
 
         // ---------------- front wall (z = -0.2 .. 0) with the entrance door
-        w.mesh.box(-0.25f, 0f, -0.25f, doorX0, AH, 0f, wallBase, wallBaseG, wallBaseB)
-        w.mesh.box(doorX1, 0f, -0.25f, AW + 0.25f, AH, 0f, wallBase, wallBaseG, wallBaseB)
-        w.mesh.box(doorX0, 2.15f, -0.25f, doorX1, AH, 0f, wallBase, wallBaseG, wallBaseB)
+        w.tex.boxTex(-0.25f, 0f, -0.25f, doorX0, AH, 0f, wallBase, wallBaseG, wallBaseB, TexLayer.WALL_B, 0.45f)
+        w.tex.boxTex(doorX1, 0f, -0.25f, AW + 0.25f, AH, 0f, wallBase, wallBaseG, wallBaseB, TexLayer.WALL_B, 0.45f)
+        w.tex.boxTex(doorX0, 2.15f, -0.25f, doorX1, AH, 0f, wallBase, wallBaseG, wallBaseB, TexLayer.WALL_B, 0.45f)
         w.mesh.box(doorX0 - 0.1f, 0f, -0.06f, doorX1 + 0.1f, 2.2f, 0.03f, 0.46f, 0.36f, 0.26f)
         w.mesh.box(doorX0 + 0.02f, 0f, 0.02f, doorX1 - 0.02f, 2.12f, 0.06f, 0.55f, 0.42f, 0.30f)
         w.mesh.glowBox(doorX1 - 0.3f, 1.0f, 0.06f, doorX1 - 0.18f, 1.16f, 0.1f, 0.88f, 0.80f, 0.50f)
         w.solid(-0.5f, 0f, -0.5f, AW + 0.5f, AH, 0.02f)
 
         // side + back walls
-        w.mesh.box(-0.25f, 0f, 0f, 0f, AH, AD, wallBase * 0.99f, wallBaseG * 0.99f, wallBaseB * 0.98f)
+        w.tex.boxTex(-0.25f, 0f, 0f, 0f, AH, AD, wallBase * 0.99f, wallBaseG * 0.99f, wallBaseB * 0.98f, TexLayer.WALL_C, 0.45f)
         w.solid(-0.5f, 0f, 0f, 0.02f, AH, AD)
-        w.mesh.box(AW, 0f, 0f, AW + 0.25f, AH, AD, wallBase * 0.99f, wallBaseG * 0.99f, wallBaseB * 0.98f)
+        w.tex.boxTex(AW, 0f, 0f, AW + 0.25f, AH, AD, wallBase * 0.99f, wallBaseG * 0.99f, wallBaseB * 0.98f, TexLayer.WALL_C, 0.45f)
         w.solid(AW - 0.02f, 0f, 0f, AW + 0.5f, AH, AD)
-        w.mesh.box(0f, 0f, AD, AW, AH, AD + 0.25f, wallBase, wallBaseG, wallBaseB)
+        w.tex.boxTex(0f, 0f, AD, AW, AH, AD + 0.25f, wallBase, wallBaseG, wallBaseB, TexLayer.WALL_C, 0.45f)
         w.solid(0f, 0f, AD - 0.02f, AW, AH, AD + 0.5f)
 
         // ---------------- wall between hallway and rooms (z = hallZ .. hallZ+0.14)
@@ -322,12 +322,12 @@ object InteriorGen {
             val d0 = mid - 0.48f
             val d1 = mid + 0.48f
             if (d0 > a + 0.1f) {
-                w.mesh.box(a, 0f, wb0, d0, AH, wb1, wallBase, wallBaseG, wallBaseB)
+                w.tex.boxTex(a, 0f, wb0, d0, AH, wb1, wallBase, wallBaseG, wallBaseB, TexLayer.WALL_C, 0.45f)
             }
             if (d1 < b - 0.1f) {
-                w.mesh.box(d1, 0f, wb0, b, AH, wb1, wallBase, wallBaseG, wallBaseB)
+                w.tex.boxTex(d1, 0f, wb0, b, AH, wb1, wallBase, wallBaseG, wallBaseB, TexLayer.WALL_C, 0.45f)
             }
-            w.mesh.box(d0, 2.15f, wb0, d1, AH, wb1, wallBase, wallBaseG, wallBaseB)
+            w.tex.boxTex(d0, 2.15f, wb0, d1, AH, wb1, wallBase, wallBaseG, wallBaseB, TexLayer.WALL_C, 0.45f)
             // door frame
             w.mesh.box(d0 - 0.06f, 0f, wb0 - 0.02f, d0, 2.2f, wb1 + 0.02f, 0.62f, 0.52f, 0.40f)
             w.mesh.box(d1, 0f, wb0 - 0.02f, d1 + 0.06f, 2.2f, wb1 + 0.02f, 0.62f, 0.52f, 0.40f)
@@ -336,7 +336,7 @@ object InteriorGen {
         // vertical walls between the rooms
         for (i in 1 until zoneCount) {
             val x = edges[i]
-            w.mesh.box(x - 0.07f, 0f, wb1, x + 0.07f, AH, AD, wallBase, wallBaseG, wallBaseB)
+            w.tex.boxTex(x - 0.07f, 0f, wb1, x + 0.07f, AH, AD, wallBase, wallBaseG, wallBaseB, TexLayer.WALL_C, 0.45f)
             w.solid(x - 0.07f, 0f, wb1, x + 0.07f, AH, AD)
         }
         // skirting in the hallway
@@ -415,7 +415,7 @@ object InteriorGen {
             fg = floorWood2[1]
             fb = floorWood2[2]
         }
-        w.mesh.rectY(x0 + 0.02f, z0, x1 - 0.02f, z1, 0.012f, true, fr, fg, fb)
+        w.tex.rectYTex(x0 + 0.02f, z0, x1 - 0.02f, z1, 0.012f, fr * 1.35f, fg * 1.35f, fb * 1.35f, TexLayer.PARQUET, 0.45f)
 
         // wallpaper accent
         val paper = when (rng.pick(3)) {
@@ -423,7 +423,7 @@ object InteriorGen {
             1 -> wallPaper2
             else -> wallPaper3
         }
-        w.mesh.rectY(x0, z0, x1, z1, AH - 0.015f, false, 0.94f, 0.93f, 0.90f)
+        w.tex.rectYTex(x0, z0, x1, z1, AH - 0.015f, 0.94f, 0.93f, 0.90f, TexLayer.CEILING, 0.4f)
         // lower wall strip
         w.mesh.box(x0 + 0.01f, 0f, z0 + 0.01f, x1 - 0.01f, 0.03f, z0 + 0.02f, paper[0], paper[1], paper[2])
 
