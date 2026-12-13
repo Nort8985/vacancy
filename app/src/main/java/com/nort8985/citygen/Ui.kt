@@ -74,14 +74,15 @@ class UiRenderer(private val font: FontAtlas) {
     }
 
     fun circle(cx: Float, cy: Float, radius: Float, r: Float, g: Float, b: Float, a: Float) {
-        val segs = 20
+        val segs = 24
         font.solidUV(uv)
         val u0 = uv[0]
         val v0 = uv[1]
-        vtx(cx, cy, u0, v0, r, g, b, a)
+        // triangle fan: the centre has to be repeated for every wedge
         for (i in 0 until segs) {
             val a0 = i.toFloat() / segs * 6.2831853f
             val a1 = (i + 1).toFloat() / segs * 6.2831853f
+            vtx(cx, cy, u0, v0, r, g, b, a)
             vtx(cx + kotlin.math.cos(a0) * radius, cy + kotlin.math.sin(a0) * radius, u0, v0, r, g, b, a)
             vtx(cx + kotlin.math.cos(a1) * radius, cy + kotlin.math.sin(a1) * radius, u0, v0, r, g, b, a)
         }

@@ -150,8 +150,12 @@ class MainActivity : Activity() {
         val r = if (input.joyR < 20f) 20f else input.joyR
         val d = sqrt(dx * dx + dy * dy)
         if (d > r) {
-            dx = dx / d * r
-            dy = dy / d * r
+            // slide the base so the stick keeps following the thumb instead of sticking to the rim
+            val k = (d - r) / d
+            input.joyStartX += dx * k
+            input.joyStartY += dy * k
+            dx = x - input.joyStartX
+            dy = y - input.joyStartY
         }
         input.joyX = input.joyStartX + dx
         input.joyY = input.joyStartY + dy

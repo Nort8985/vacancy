@@ -163,7 +163,7 @@ class GameRenderer(
 
         // fps
         val fpss = 13f * s
-        ui.text("${fps.toInt()} fps", width - 76f * s, height - 24f * s, fpss, 1f, 1f, 1f, 0.5f)
+        ui.text("${fps.toInt()} fps", 18f * s, 72f * s, fpss, 1f, 1f, 1f, 0.45f)
 
         // ---- interaction button (bottom right)
         val near = game.near
@@ -190,9 +190,27 @@ class GameRenderer(
 
         // ---- joystick
         if (input.joyActive) {
-            ui.ring(input.joyStartX, input.joyStartY, input.joyR, 2.4f * s, 1f, 1f, 1f, 0.35f)
-            ui.circle(input.joyStartX, input.joyStartY, input.joyR * 0.06f, 1f, 1f, 1f, 0.35f)
-            ui.circle(input.joyX, input.joyY, input.joyR * 0.34f, 1f, 1f, 1f, 0.42f)
+            ui.circle(input.joyStartX, input.joyStartY, input.joyR, 1f, 1f, 1f, 0.10f)
+            ui.ring(input.joyStartX, input.joyStartY, input.joyR, 2.2f * s, 1f, 1f, 1f, 0.45f)
+            ui.circle(input.joyStartX, input.joyStartY, input.joyR * 0.05f, 1f, 1f, 1f, 0.35f)
+            ui.circle(input.joyX, input.joyY, input.joyR * 0.33f, 1f, 1f, 1f, 0.30f)
+            ui.ring(input.joyX, input.joyY, input.joyR * 0.33f, 2f * s, 1f, 1f, 1f, 0.75f)
+        } else {
+            // resting place for the left thumb
+            val jx = input.joyR * 1.35f
+            val jy = height - input.joyR * 1.35f
+            ui.ring(jx, jy, input.joyR * 0.9f, 1.8f * s, 1f, 1f, 1f, 0.14f)
+            ui.circle(jx, jy, input.joyR * 0.28f, 1f, 1f, 1f, 0.06f)
+            ui.textCentered("ИДТИ", jx, jy - 7f * s, 13f * s, 1f, 1f, 1f, 0.30f)
+        }
+
+        // ---- look hint for the first seconds
+        if (game.totalTime < 12f) {
+            val t = if (game.totalTime > 10f) (12f - game.totalTime) * 0.5f else 1f
+            val lx = width - input.joyR * 1.5f
+            val ly = height * 0.66f
+            ui.ring(lx, ly, input.joyR * 0.5f, 1.6f * s, 1f, 1f, 1f, 0.16f * t)
+            ui.textCentered("СМОТРЕТЬ", lx, ly - 7f * s, 13f * s, 1f, 1f, 1f, 0.40f * t)
         }
 
         // ---- toast message
