@@ -15,8 +15,8 @@ import android.opengl.GLUtils
  */
 class FontAtlas {
     val cols = 16
-    val cell = 32
-    val atlasSize = 512
+    val cell = 64
+    val atlasSize = 1024
     var tex = 0
         private set
     private val map = HashMap<Char, Int>()
@@ -26,7 +26,7 @@ class FontAtlas {
         val canvas = Canvas(bmp)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = Color.WHITE
-        paint.textSize = 25f
+        paint.textSize = 50f
         paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
         paint.textAlign = Paint.Align.LEFT
 
@@ -77,7 +77,7 @@ class FontAtlas {
     private fun put(canvas: Canvas, paint: Paint, ch: Char, idx: Int) {
         val c = idx % cols
         val r = idx / cols
-        canvas.drawText(ch.toString(), (c * cell + 2).toFloat(), (r * cell + 26).toFloat(), paint)
+        canvas.drawText(ch.toString(), (c * cell + 4).toFloat(), (r * cell + 52).toFloat(), paint)
         map[ch] = idx
     }
 
@@ -93,8 +93,8 @@ class FontAtlas {
      * TOP of the atlas image - no vertical flip is needed for the texture coordinates.
      */
     fun solidUV(out: FloatArray) {
-        val u = (255 % cols + 0.5f) / cols
-        val v = (255 / cols + 0.5f) / cols
+        val u = (255 % cols * cell + cell * 0.5f) / atlasSize
+        val v = (255 / cols * cell + cell * 0.5f) / atlasSize
         out[0] = u
         out[1] = v
         out[2] = u
@@ -106,9 +106,10 @@ class FontAtlas {
         val idx = cellOf(ch)
         val c = idx % cols
         val r = idx / cols
-        out[0] = c.toFloat() / cols
-        out[1] = (r + 1).toFloat() / cols
-        out[2] = (c + 1).toFloat() / cols
-        out[3] = r.toFloat() / cols
+        val half = 0.5f / atlasSize
+        out[0] = (c * cell).toFloat() / atlasSize + half
+        out[1] = ((r + 1) * cell).toFloat() / atlasSize - half
+        out[2] = ((c + 1) * cell).toFloat() / atlasSize - half
+        out[3] = (r * cell).toFloat() / atlasSize + half
     }
 }

@@ -24,6 +24,7 @@ class Game(startSeed: Long) {
     var message = ""
     var messageTimer = 0f
     var hintTimer = 8f
+    var totalTime = 0f
     var showHud = true
 
     init {
@@ -150,6 +151,7 @@ class Game(startSeed: Long) {
             newCity(seed + 1L)
         }
 
+        totalTime += dt
         if (messageTimer > 0f) messageTimer -= dt
         if (hintTimer > 0f) hintTimer -= dt
 
