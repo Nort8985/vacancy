@@ -12,3 +12,5 @@ captures/
 *.keystore
 !debug.keystore
 art/icon_source.png
+tmp/
+node_modules/
