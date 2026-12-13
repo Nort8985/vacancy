@@ -42,14 +42,20 @@ object Shaders {
         layout(location = 0) in vec3 aPos;
         layout(location = 1) in vec3 aNormal;
         layout(location = 2) in vec3 aColor;
+        layout(location = 3) in vec2 aUv;
+        layout(location = 4) in float aLayer;
         uniform mat4 uMvp;
         out vec3 vNormal;
         out vec3 vColor;
         out vec3 vWorld;
+        out vec2 vUv;
+        out float vLayer;
         void main() {
             vNormal = aNormal;
             vColor = aColor;
             vWorld = aPos;
+            vUv = aUv;
+            vLayer = aLayer;
             gl_Position = uMvp * vec4(aPos, 1.0);
         }
     """.trimIndent()
@@ -57,9 +63,14 @@ object Shaders {
     val WORLD_FS = """
         #version 300 es
         precision mediump float;
+        precision mediump sampler2DArray;
         in vec3 vNormal;
         in vec3 vColor;
         in vec3 vWorld;
+        in vec2 vUv;
+        in float vLayer;
+        uniform sampler2DArray uTex;
+        uniform float uTexOn;
         uniform vec3 uEye;
         uniform vec3 uLightDir;
         uniform vec3 uSky;
@@ -74,7 +85,13 @@ object Shaders {
             vec3 n = emis > 0.5 ? vec3(0.0, 1.0, 0.0) : normalize(vNormal);
             float diff = max(dot(n, normalize(uLightDir)), 0.0);
             float lit = uAmbient + (1.05 - uAmbient) * diff;
-            vec3 col = vColor * (lit * (1.0 - emis) + emis) * uTint;
+            vec3 albedo = vColor;
+            if (uTexOn > 0.5) {
+                // detail map: light low-contrast pattern, colour still comes from the vertex
+                vec3 t = texture(uTex, vec3(vUv, vLayer)).rgb;
+                albedo = clamp(vColor * t * 1.55, 0.0, 1.0);
+            }
+            vec3 col = albedo * (lit * (1.0 - emis) + emis) * uTint;
             float d = distance(vWorld, uEye);
             float fog = clamp((d - uFogStart) / max(uFogEnd - uFogStart, 0.001), 0.0, 1.0);
             col = mix(col, uSky, fog * 0.85);

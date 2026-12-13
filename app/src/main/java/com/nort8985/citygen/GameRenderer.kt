@@ -13,6 +13,8 @@ class GameRenderer(
 
     private var program = 0
     private var gpu = GpuMesh()
+    private var gpuTex = GpuMesh()
+    private val textures = TextureArray()
     private var ui: UiRenderer? = null
 
     private var uMvp = -1
@@ -23,6 +25,8 @@ class GameRenderer(
     private var uFogStart = -1
     private var uFogEnd = -1
     private var uTint = -1
+    private var uTexOn = -1
+    private var uTex = -1
 
     private val proj = FloatArray(16)
     private val viewM = FloatArray(16)
@@ -45,6 +49,10 @@ class GameRenderer(
         uFogStart = GLES30.glGetUniformLocation(program, "uFogStart")
         uFogEnd = GLES30.glGetUniformLocation(program, "uFogEnd")
         uTint = GLES30.glGetUniformLocation(program, "uTint")
+        uTexOn = GLES30.glGetUniformLocation(program, "uTexOn")
+        uTex = GLES30.glGetUniformLocation(program, "uTex")
+
+        textures.init(TexGen.buildAll())
 
         font.build()
         val u = UiRenderer(font)
@@ -52,6 +60,7 @@ class GameRenderer(
         ui = u
 
         gpu = GpuMesh()
+        gpuTex = GpuMesh()
         GLES30.glEnable(GLES30.GL_DEPTH_TEST)
         GLES30.glDisable(GLES30.GL_CULL_FACE)
         game.needsUpload = true
@@ -84,6 +93,7 @@ class GameRenderer(
         game.update(dt, input)
         if (game.needsUpload) {
             gpu.upload(game.world.mesh)
+            gpuTex.upload(game.world.tex)
             game.needsUpload = false
         }
 
@@ -112,6 +122,12 @@ class GameRenderer(
         GLES30.glUniform1f(uFogStart, w.fogStart)
         GLES30.glUniform1f(uFogEnd, w.fogEnd)
         GLES30.glUniform3f(uTint, w.tintR, w.tintG, w.tintB)
+        GLES30.glUniform1i(uTex, 0)
+        textures.bind(0)
+        GLES30.glUniform1f(uTexOn, 1f)
+        gpuTex.draw()
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D_ARRAY, 0)
+        GLES30.glUniform1f(uTexOn, 0f)
         gpu.draw()
 
         drawHud()

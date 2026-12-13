@@ -29,13 +29,79 @@ class MeshBuilder(initialFloats: Int = 1 shl 16) {
         nx: Float, ny: Float, nz: Float,
         r: Float, g: Float, b: Float
     ) {
-        ensure(9)
+        vertexT(x, y, z, nx, ny, nz, r, g, b, 0f, 0f, 0f)
+    }
+
+    /** vertex with texture coordinates and a layer of the texture array */
+    fun vertexT(
+        x: Float, y: Float, z: Float,
+        nx: Float, ny: Float, nz: Float,
+        r: Float, g: Float, b: Float,
+        u: Float, v: Float, layer: Float
+    ) {
+        ensure(12)
         val d = data
-        var i = size
+        val i = size
         d[i] = x; d[i + 1] = y; d[i + 2] = z
         d[i + 3] = nx; d[i + 4] = ny; d[i + 5] = nz
         d[i + 6] = r; d[i + 7] = g; d[i + 8] = b
-        size = i + 9
+        d[i + 9] = u; d[i + 10] = v; d[i + 11] = layer
+        size = i + 12
+    }
+
+    /** quad with explicit uv corners (u0,v0) (u1,v0) (u1,v1) (u0,v1) */
+    fun quadT(
+        ax: Float, ay: Float, az: Float,
+        bx: Float, by: Float, bz: Float,
+        cx: Float, cy: Float, cz: Float,
+        dx: Float, dy: Float, dz: Float,
+        nx: Float, ny: Float, nz: Float,
+        r: Float, g: Float, b: Float,
+        u0: Float, v0: Float, u1: Float, v1: Float,
+        layer: Int
+    ) {
+        val l = layer.toFloat()
+        vertexT(ax, ay, az, nx, ny, nz, r, g, b, u0, v0, l)
+        vertexT(bx, by, bz, nx, ny, nz, r, g, b, u1, v0, l)
+        vertexT(cx, cy, cz, nx, ny, nz, r, g, b, u1, v1, l)
+        vertexT(ax, ay, az, nx, ny, nz, r, g, b, u0, v0, l)
+        vertexT(cx, cy, cz, nx, ny, nz, r, g, b, u1, v1, l)
+        vertexT(dx, dy, dz, nx, ny, nz, r, g, b, u0, v1, l)
+    }
+
+    /**
+     * Box with metre based UVs on every face, so a texture tiles at the same physical
+     * size on walls of any dimension. uvScale = repeats per metre.
+     */
+    fun boxTex(
+        x0: Float, y0: Float, z0: Float,
+        x1: Float, y1: Float, z1: Float,
+        r: Float, g: Float, b: Float,
+        layer: Int, uvScale: Float
+    ) {
+        val w = (x1 - x0) * uvScale
+        val d = (z1 - z0) * uvScale
+        val h = (y1 - y0) * uvScale
+        // top / bottom
+        quadT(x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, 0f, 1f, 0f, r, g, b, 0f, 0f, w, d, layer)
+        quadT(x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0, 0f, -1f, 0f, r, g, b, 0f, 0f, w, d, layer)
+        // -z / +z
+        quadT(x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, 0f, 0f, -1f, r, g, b, 0f, 0f, w, h, layer)
+        quadT(x1, y0, z1, x0, y0, z1, x0, y1, z1, x1, y1, z1, 0f, 0f, 1f, r, g, b, 0f, 0f, w, h, layer)
+        // -x / +x
+        quadT(x0, y0, z1, x0, y0, z0, x0, y1, z0, x0, y1, z1, -1f, 0f, 0f, r, g, b, 0f, 0f, d, h, layer)
+        quadT(x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0, 1f, 0f, 0f, r, g, b, 0f, 0f, d, h, layer)
+    }
+
+    /** horizontal rectangle with metre based UVs (roads, floors, grass) */
+    fun rectYTex(
+        x0: Float, z0: Float, x1: Float, z1: Float, y: Float,
+        r: Float, g: Float, b: Float,
+        layer: Int, uvScale: Float
+    ) {
+        val w = (x1 - x0) * uvScale
+        val d = (z1 - z0) * uvScale
+        quadT(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0, 0f, 1f, 0f, r, g, b, 0f, 0f, w, d, layer)
     }
 
     /** quad given by 4 corners, counter clock wise when looking at the front side */
@@ -172,7 +238,7 @@ class MeshBuilder(initialFloats: Int = 1 shl 16) {
         )
     }
 
-    fun vertexCount(): Int = size / 9
+    fun vertexCount(): Int = size / 12
 
     fun fillBuffer(): java.nio.FloatBuffer {
         val buf = ByteBuffer.allocateDirect(size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
@@ -205,15 +271,21 @@ class GpuMesh {
         if (vbo == 0 || vertexCount == 0) return
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
         GLES30.glEnableVertexAttribArray(0)
-        GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, 36, 0)
+        GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, 48, 0)
         GLES30.glEnableVertexAttribArray(1)
-        GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, 36, 12)
+        GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, 48, 12)
         GLES30.glEnableVertexAttribArray(2)
-        GLES30.glVertexAttribPointer(2, 3, GLES30.GL_FLOAT, false, 36, 24)
+        GLES30.glVertexAttribPointer(2, 3, GLES30.GL_FLOAT, false, 48, 24)
+        GLES30.glEnableVertexAttribArray(3)
+        GLES30.glVertexAttribPointer(3, 2, GLES30.GL_FLOAT, false, 48, 36)
+        GLES30.glEnableVertexAttribArray(4)
+        GLES30.glVertexAttribPointer(4, 1, GLES30.GL_FLOAT, false, 48, 44)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, vertexCount)
         GLES30.glDisableVertexAttribArray(0)
         GLES30.glDisableVertexAttribArray(1)
         GLES30.glDisableVertexAttribArray(2)
+        GLES30.glDisableVertexAttribArray(3)
+        GLES30.glDisableVertexAttribArray(4)
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
     }
 

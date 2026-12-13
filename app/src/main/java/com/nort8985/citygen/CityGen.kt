@@ -73,8 +73,8 @@ object CityGen {
         w.tintG = 1f
         w.tintB = 1f
 
-        // asphalt everywhere, sidewalks on top
-        w.mesh.rectY(-500f, -500f, 500f, 500f, 0f, true, 0.20f, 0.21f, 0.23f)
+        // asphalt everywhere (textured), sidewalks on top
+        w.tex.rectYTex(-500f, -500f, 500f, 500f, 0f, 0.32f, 0.33f, 0.35f, TexLayer.ASPHALT, 0.125f)
         w.flat(-500f, -500f, 500f, 500f, 0f)
 
         val buildings = ArrayList<BuildingSpec>()
@@ -132,7 +132,7 @@ object CityGen {
         val oh = BLOCK_HALF
         val sw = SIDEWALK
         // sidewalk slab
-        w.mesh.box(cx - oh - sw, 0f, cz - oh - sw, cx + oh + sw, 0.15f, cz + oh + sw, 0.66f, 0.65f, 0.62f)
+        w.tex.boxTex(cx - oh - sw, 0f, cz - oh - sw, cx + oh + sw, 0.15f, cz + oh + sw, 0.80f, 0.79f, 0.76f, TexLayer.SIDEWALK, 0.5f)
         w.flat(cx - oh - sw, cz - oh - sw, cx + oh + sw, cz + oh + sw, 0.15f)
         // inner yard: grass
         w.mesh.rectY(cx - oh, cz - oh, cx + oh, cz + oh, 0.16f, true, 0.34f, 0.44f, 0.28f)
@@ -208,7 +208,13 @@ object CityGen {
         val cg = b.colorG
         val cb = b.colorB
 
-        w.mesh.box(x0, 0f, z0, x1, h, z1, cr, cg, cb)
+        // facade material comes from the building seed: 4 styles x 2 variants
+        val style = ((b.seed ushr 5) and 3L).toInt()
+        val variant = ((b.seed ushr 9) and 1L).toInt()
+        val wallLayer = TexLayer.facade(style, variant)
+
+        w.tex.boxTex(x0, 0f, z0, x1, h, z1, cr, cg, cb, wallLayer, 0.42f)
+        w.tex.boxTex(x0, h, z0, x1, h + 0.06f, z1, 0.80f, 0.79f, 0.76f, TexLayer.ROOF, 0.3f)
         w.solid(x0, 0f, z0, x1, h, z1)
 
         // roof parapet + details
@@ -224,15 +230,15 @@ object CityGen {
         // floor cornices
         for (f in 1 until b.floors) {
             val y = f * fh
-            w.mesh.box(x0 - 0.09f, y - 0.09f, z0 - 0.09f, x1 + 0.09f, y, z1 + 0.09f, cr * 0.92f, cg * 0.92f, cb * 0.92f)
+            w.tex.boxTex(x0 - 0.09f, y - 0.09f, z0 - 0.09f, x1 + 0.09f, y, z1 + 0.09f, cr * 0.92f, cg * 0.92f, cb * 0.92f, wallLayer, 0.42f)
         }
 
         // corner pilasters
         val pw = 0.45f
-        w.mesh.box(x0 - 0.12f, 0f, z0 - 0.12f, x0 + pw, h, z0 + pw, cr * 0.9f, cg * 0.9f, cb * 0.9f)
-        w.mesh.box(x1 - pw, 0f, z0 - 0.12f, x1 + 0.12f, h, z0 + pw, cr * 0.9f, cg * 0.9f, cb * 0.9f)
-        w.mesh.box(x0 - 0.12f, 0f, z1 - pw, x0 + pw, h, z1 + 0.12f, cr * 0.9f, cg * 0.9f, cb * 0.9f)
-        w.mesh.box(x1 - pw, 0f, z1 - pw, x1 + 0.12f, h, z1 + 0.12f, cr * 0.9f, cg * 0.9f, cb * 0.9f)
+        w.tex.boxTex(x0 - 0.12f, 0f, z0 - 0.12f, x0 + pw, h, z0 + pw, cr * 0.9f, cg * 0.9f, cb * 0.9f, wallLayer, 0.42f)
+        w.tex.boxTex(x1 - pw, 0f, z0 - 0.12f, x1 + 0.12f, h, z0 + pw, cr * 0.9f, cg * 0.9f, cb * 0.9f, wallLayer, 0.42f)
+        w.tex.boxTex(x0 - 0.12f, 0f, z1 - pw, x0 + pw, h, z1 + 0.12f, cr * 0.9f, cg * 0.9f, cb * 0.9f, wallLayer, 0.42f)
+        w.tex.boxTex(x1 - pw, 0f, z1 - pw, x1 + 0.12f, h, z1 + 0.12f, cr * 0.9f, cg * 0.9f, cb * 0.9f, wallLayer, 0.42f)
 
         for (side in 0..3) {
             val len = if (side == 0 || side == 2) (x1 - x0) else (z1 - z0)
