@@ -21,6 +21,12 @@ class Game(startSeed: Long) {
 
     var near: Interactable? = null
         private set
+    var sensIndex = 1
+        private set
+    private val sensValues = floatArrayOf(0.0012f, 0.0019f, 0.0028f)
+    private val sensLabels = arrayOf("низкая", "норма", "высокая")
+    private var pendingYaw = 0f
+    private var pendingPitch = 0f
     var message = ""
     var messageTimer = 0f
     var hintTimer = 8f
@@ -42,11 +48,20 @@ class Game(startSeed: Long) {
 
     private fun setWorld(w: World) {
         world = w
+        pendingYaw = 0f
+        pendingPitch = 0f
         player.spawnIn(w)
         player.placeAt(w, player.x, player.z)
         needsUpload = true
         near = null
         hintTimer = 4f
+    }
+
+    fun sensShort(): String = sensLabels[sensIndex].substring(0, 1).uppercase() + sensLabels[sensIndex].substring(1)
+
+    fun cycleSensitivity() {
+        sensIndex = (sensIndex + 1) % sensValues.size
+        toast("Обзор: ${sensLabels[sensIndex]}")
     }
 
     fun toast(text: String) {
@@ -130,12 +145,19 @@ class Game(startSeed: Long) {
     }
 
     fun update(dt: Float, input: Input) {
-        // look
-        val sens = 0.0032f
-        player.yaw -= input.lookDX * sens
-        player.pitch -= input.lookDY * sens
-        if (player.pitch > 1.35f) player.pitch = 1.35f
-        if (player.pitch < -1.35f) player.pitch = -1.35f
+        // look: smooth the finger deltas so fast swipes do not snap the camera around
+        val sens = sensValues[sensIndex]
+        pendingYaw += input.lookDX * sens
+        pendingPitch += input.lookDY * sens
+        val k = 1f - kotlin.math.exp(-dt * 22f)
+        val dYaw = pendingYaw * k
+        val dPitch = pendingPitch * k
+        pendingYaw -= dYaw
+        pendingPitch -= dPitch
+        player.yaw -= dYaw
+        player.pitch -= dPitch
+        if (player.pitch > 1.15f) player.pitch = 1.15f
+        if (player.pitch < -1.15f) player.pitch = -1.15f
         if (player.yaw > 6.2831853f) player.yaw -= 6.2831853f
         if (player.yaw < 0f) player.yaw += 6.2831853f
 
@@ -149,6 +171,10 @@ class Game(startSeed: Long) {
         if (input.newCityTapped) {
             input.newCityTapped = false
             newCity(seed + 1L)
+        }
+        if (input.sensTapped) {
+            input.sensTapped = false
+            cycleSensitivity()
         }
 
         totalTime += dt

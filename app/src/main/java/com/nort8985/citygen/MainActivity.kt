@@ -126,6 +126,12 @@ class MainActivity : Activity() {
             input.newCityTapped = true
             return
         }
+        val ldx = x - Hud.lookX
+        val ldy = y - Hud.lookY
+        if (Hud.lookR > 0f && ldx * ldx + ldy * ldy < Hud.lookR * Hud.lookR) {
+            input.sensTapped = true
+            return
+        }
         if (x < Hud.width * 0.45f) {
             if (movePointer >= 0) return
             movePointer = id

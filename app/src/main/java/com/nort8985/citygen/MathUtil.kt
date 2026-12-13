@@ -56,6 +56,21 @@ object Mat4 {
         m[14] = (2f * far * near) / (near - far)
     }
 
+    /**
+     * Projection defined by the HORIZONTAL field of view, which is what a landscape phone
+     * player actually perceives. With a vertical fov a 2.1:1 screen ends up with ~115 degrees
+     * horizontally and looks like a fisheye.
+     */
+    fun perspectiveH(m: FloatArray, hFovDeg: Float, aspect: Float, near: Float, far: Float) {
+        val th = tan(hFovDeg * 0.017453292f * 0.5f)
+        for (i in 0 until 16) m[i] = 0f
+        m[0] = 1f / th
+        m[5] = aspect / th
+        m[10] = (far + near) / (near - far)
+        m[11] = -1f
+        m[14] = (2f * far * near) / (near - far)
+    }
+
     fun ortho(m: FloatArray, left: Float, right: Float, bottom: Float, top: Float) {
         for (i in 0 until 16) m[i] = 0f
         m[0] = 2f / (right - left)
