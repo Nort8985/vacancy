@@ -151,6 +151,9 @@ object Hud {
     @Volatile var cityX = 0f
     @Volatile var cityY = 0f
     @Volatile var cityR = 0f
+    @Volatile var lookX = 0f
+    @Volatile var lookY = 0f
+    @Volatile var lookR = 0f
 }
 
 class Input {
@@ -160,6 +163,7 @@ class Input {
     var lookDY = 0f
     var actionTapped = false
     var newCityTapped = false
+    var sensTapped = false
     var joyActive = false
     var joyStartX = 0f
     var joyStartY = 0f
@@ -172,5 +176,6 @@ class Input {
         lookDY = 0f
         actionTapped = false
         newCityTapped = false
+        sensTapped = false
     }
 }

@@ -95,9 +95,9 @@ class GameRenderer(
 
         val aspect = width.toFloat() / height.toFloat()
         if (w.kind == WorldKind.STREET) {
-            Mat4.perspective(proj, 72f, aspect, 0.15f, 560f)
+            Mat4.perspectiveH(proj, 78f, aspect, 0.15f, 560f)
         } else {
-            Mat4.perspective(proj, 72f, aspect, 0.06f, 60f)
+            Mat4.perspectiveH(proj, 74f, aspect, 0.06f, 60f)
         }
         val p = game.player
         Mat4.view(viewM, p.x, p.eyeY(), p.z, p.yaw, p.pitch)
@@ -160,6 +160,18 @@ class GameRenderer(
         ui.ring(nx, ny, nr, 2f * s, 0.75f, 0.88f, 1f, 0.55f)
         ui.textCentered("НОВЫЙ", nx, ny - 11f * s, 12f * s, 1f, 1f, 1f, 0.92f)
         ui.textCentered("ГОРОД", nx, ny + 3f * s, 12f * s, 1f, 1f, 1f, 0.92f)
+
+        // ---- look sensitivity button under it
+        val or = 30f * s
+        val ox = nx
+        val oy = ny + nr + or + 16f * s
+        Hud.lookX = ox
+        Hud.lookY = oy
+        Hud.lookR = or * 1.15f
+        ui.circle(ox, oy, or, 0.05f, 0.09f, 0.13f, 0.5f)
+        ui.ring(ox, oy, or, 2f * s, 0.85f, 0.90f, 1f, 0.5f)
+        ui.textCentered("ОБЗОР", ox, oy - 16f * s, 11f * s, 1f, 1f, 1f, 0.9f)
+        ui.textCentered(game.sensShort(), ox, oy + 5f * s, 11f * s, 1f, 1f, 1f, 0.6f)
 
         // fps
         val fpss = 13f * s
