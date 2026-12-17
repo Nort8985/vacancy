@@ -14,3 +14,4 @@ captures/
 art/icon_source.png
 tmp/
 node_modules/
+app/libs/*.aar

@@ -6,7 +6,10 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.VpnService
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
 import android.view.ViewGroup
@@ -25,12 +28,29 @@ class MainActivity : Activity() {
     private lateinit var connectBtn: Button
     private lateinit var configView: TextView
     private val REQ_VPN = 1001
+    private val handler = Handler(Looper.getMainLooper())
+    private val ticker = object : Runnable {
+        override fun run() {
+            refresh()
+            handler.postDelayed(this, 1000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = ConfigStore(this)
         setContentView(buildUi())
         refresh()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        handler.post(ticker)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(ticker)
+        super.onPause()
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
@@ -49,7 +69,8 @@ class MainActivity : Activity() {
             setTypeface(typeface, Typeface.BOLD)
         })
         root.addView(TextView(this).apply {
-            text = "Бесплатный клиент под бесплатные конфиги: проверка сети, профили, туннель."
+            text = "Бесплатный клиент под бесплатные конфиги на ядре sing-box: туннель, " +
+                "автопереключение профилей, диагностика сети."
             textSize = 13f
             setTextColor(Color.parseColor("#93a1b0"))
             setPadding(0, dp(6), 0, dp(16))
@@ -114,14 +135,20 @@ class MainActivity : Activity() {
         } else {
             "Выбран: ${c.summary()}\nВсего профилей: ${all.size}"
         }
+
         val running = TunnelService.running
-        statusView.text = when {
-            running -> "Туннель подключён"
-            TunnelService.lastError != null -> "Не подключено"
-            else -> "Не подключено"
-        }
+        statusView.setTextColor(
+            Color.parseColor(if (running) "#63c6a5" else "#e0a458")
+        )
+        statusView.text = TunnelService.statusLine
         connectBtn.text = if (running) "Отключить" else "Подключить"
-        TunnelService.lastError?.let { logView.text = it }
+
+        val lines = TunnelService.logLines
+        if (lines.isNotEmpty()) {
+            logView.text = lines.takeLast(40).joinToString("\n")
+        } else {
+            TunnelService.lastError?.let { logView.text = it }
+        }
     }
 
     private fun toggleVpn() {
@@ -143,12 +170,13 @@ class MainActivity : Activity() {
     }
 
     private fun startTunnelService() {
-        val i = Intent(this, TunnelService::class.java).setAction(TunnelService.ACTION_START)
-        startService(i)
-        statusView.postDelayed({
-            refresh()
-            TunnelService.lastError?.let { logView.text = it }
-        }, 700)
+        val intent = Intent(this, TunnelService::class.java).setAction(TunnelService.ACTION_START)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+        statusView.postDelayed({ refresh() }, 700)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
