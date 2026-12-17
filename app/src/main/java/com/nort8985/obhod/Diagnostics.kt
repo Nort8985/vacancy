@@ -94,6 +94,9 @@ object Diagnostics {
         }
         line("")
         line(verdict)
+        line("")
+        line("Подсказка: кнопка «Фрагментация TLS» — лёгкая (record_fragment) или сильная " +
+            "(fragment + record_fragment). Включите и переподключитесь, если TLS режется по SNI.")
         return Result(sb.toString(), verdict)
     }
 }

@@ -13,7 +13,12 @@ object SingBoxConfig {
 
     const val VERSION = "1.13.21"
 
-    fun build(c: VpnConfig): String {
+    /**
+     * @param fragmentMode 0 — выключено; 1 — record_fragment (лёгкая, рекомендуется);
+     *                     2 — fragment + record_fragment (сильная, медленнее).
+     *                     Дробление TLS-рукопожатия помогает против DPI по SNI.
+     */
+    fun build(c: VpnConfig, fragmentMode: Int = 0): String {
         val root = JSONObject()
 
         root.put(
@@ -58,7 +63,7 @@ object SingBoxConfig {
         )
 
         val outbounds = JSONArray()
-        outbounds.put(outbound(c))
+        outbounds.put(outbound(c, fragmentMode))
         outbounds.put(JSONObject().put("type", "direct").put("tag", "direct"))
         root.put("outbounds", outbounds)
 
@@ -77,7 +82,7 @@ object SingBoxConfig {
         return root.toString()
     }
 
-    private fun outbound(c: VpnConfig): JSONObject {
+    private fun outbound(c: VpnConfig, fragmentMode: Int): JSONObject {
         val o = JSONObject()
             .put("tag", "proxy")
             .put("server", c.host)
@@ -97,7 +102,7 @@ object SingBoxConfig {
                 o.put("uuid", c.id)
                 o.put("security", "auto")
                 o.put("alter_id", 0)
-                tls(c, o, c.security == "tls" || c.security == "reality")
+                tls(c, o, c.security == "tls" || c.security == "reality", fragmentMode)
                 transport(c, o)
             }
 
@@ -105,7 +110,7 @@ object SingBoxConfig {
                 if (c.id.isEmpty()) throw IllegalArgumentException("trojan-ссылка без пароля")
                 o.put("type", "trojan")
                 o.put("password", c.id)
-                tls(c, o, true)
+                tls(c, o, true, fragmentMode)
                 transport(c, o)
             }
 
@@ -114,7 +119,7 @@ object SingBoxConfig {
                 o.put("type", "vless")
                 o.put("uuid", c.id)
                 if (c.flow.isNotEmpty()) o.put("flow", c.flow)
-                tls(c, o, c.security == "tls" || c.security == "reality")
+                tls(c, o, c.security == "tls" || c.security == "reality", fragmentMode)
                 transport(c, o)
             }
 
@@ -126,7 +131,7 @@ object SingBoxConfig {
         return o
     }
 
-    private fun tls(c: VpnConfig, o: JSONObject, enabled: Boolean) {
+    private fun tls(c: VpnConfig, o: JSONObject, enabled: Boolean, fragmentMode: Int) {
         if (!enabled) return
         val serverName = when {
             c.sni.isNotEmpty() -> c.sni
@@ -141,6 +146,14 @@ object SingBoxConfig {
                 .put("enabled", true)
                 .put("fingerprint", c.fp.ifEmpty { "chrome" })
         )
+        // два способа дробления рукопожатия: TLS-записи и TCP-сегменты
+        if (fragmentMode >= 1) {
+            t.put("record_fragment", true)
+        }
+        if (fragmentMode >= 2) {
+            t.put("fragment", true)
+            t.put("fragment_fallback_delay", "500ms")
+        }
         if (c.security == "reality") {
             if (c.pbk.isEmpty()) throw IllegalArgumentException("reality-ссылка без pbk (public key)")
             val reality = JSONObject()
