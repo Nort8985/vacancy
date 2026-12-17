@@ -133,7 +133,7 @@ class ConfigStore(context: Context) {
     }
 
     fun add(c: VpnConfig) {
-        val list = all().filter { it.uri() != c.uri() }
+        val list = all().filter { it.uri() != c.uri() }.toMutableList()
         list.add(c)
         save(list)
     }

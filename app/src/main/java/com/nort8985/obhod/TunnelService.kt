@@ -70,7 +70,7 @@ class TunnelService : VpnService() {
         }
         running = true
         startForegroundSafe()
-        core.start(tun!!.fileDescriptor, config) { message ->
+        core.start(tun!!.fd, config) { message ->
             lastError = message
             running = false
             stopTunnel()
