@@ -1,14 +1,14 @@
 // TextureGenerator — every texture in the game is painted on a <canvas> at runtime.
 // No image assets are shipped: the whole look comes from code + a seed.
 //
-//   facade()    bakes a complete building side (wall material, windows, sills, grime,
-//               cracks, graffiti, plinth) into one texture, so a whole building body is
-//               a single box with 2-3 textures instead of thousands of window quads.
-//   wallpaper()  tileable interior wall paper
-//   floorTex()   parquet / laminate / tile / carpet / concrete, tileable
+//   facadeTile()  seamless facade tile: 2 window bays x 1 floor, 4 styles x 3 variants.
+//                 A wall repeats it bays/2 x floors times, so windows keep their real
+//                 proportions on any building without baking one texture per house.
+//   wallpaper()   tileable interior wall paper
+//   floorTex()    parquet / laminate / tile / carpet / concrete, tileable
 //   asphalt() / sidewalk() / grass() / roof()  ground materials, tileable
-//   wood() / metal() / fabric() / doorTex()   furniture and door materials
-//   sky()        vertical gradient for the sky dome
+//   doorTex()     door leaf material
+//   sky()         vertical gradient for the sky dome
 
 import * as THREE from '../vendor/three.module.min.js';
 import { Rng } from './seed.js';
