@@ -6,38 +6,151 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.0)"
+        description: "Release tag (e.g. obhod-1.2)"
         required: false
-        default: "v1.0"
+        default: "obhod-1.2"
 
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SING_BOX_REF: v1.13.21
+  LIBBOX_CACHE_KEY: libbox-v1.13.21-arm64-arm-r1
+
 jobs:
+  # Ядро туннеля: собираем libbox.aar из исходников sing-box (gomobile + NDK),
+  # потому что готовый AAR в релизах sing-box больше не публикуется.
+  libbox:
+    name: Build libbox.aar
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore cached libbox.aar
+        id: cache-libbox
+        uses: actions/cache@v4
+        with:
+          path: libbox.aar
+          key: ${{ env.LIBBOX_CACHE_KEY }}
+
+      - name: Checkout sing-box
+        if: steps.cache-libbox.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: SagerNet/sing-box
+          ref: ${{ env.SING_BOX_REF }}
+          path: sing-box
+          fetch-depth: 1
+
+      - name: Setup Go
+        if: steps.cache-libbox.outputs.cache-hit != 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.12"
+          cache: false
+
+      - name: Cache Go build and modules
+        if: steps.cache-libbox.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-libbox-${{ env.SING_BOX_REF }}-${{ hashFiles('sing-box/go.sum') }}
+          restore-keys: |
+            go-libbox-${{ env.SING_BOX_REF }}-
+
+      - name: Setup Android NDK
+        if: steps.cache-libbox.outputs.cache-hit != 'true'
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28
+
+      - name: Setup JDK 17
+        if: steps.cache-libbox.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install gomobile
+        if: steps.cache-libbox.outputs.cache-hit != 'true'
+        working-directory: sing-box
+        run: |
+          go install -v github.com/sagernet/gomobile/cmd/gomobile@v0.1.12
+          go install -v github.com/sagernet/gomobile/cmd/gobind@v0.1.12
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build libbox.aar
+        if: steps.cache-libbox.outputs.cache-hit != 'true'
+        working-directory: sing-box
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          set -o pipefail
+          if [ ! -f "$ANDROID_HOME/licenses/android-sdk-license" ]; then
+            mkdir -p "$ANDROID_HOME/licenses" 2>/dev/null || true
+            printf '\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n' \
+              > "$ANDROID_HOME/licenses/android-sdk-license" 2>/dev/null || true
+          fi
+          ls -1 "$ANDROID_HOME/platforms" || true
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          go run ./cmd/internal/build_libbox -target android -platform "android/arm64,android/arm" 2>&1 | tail -60
+          ls -lh libbox.aar
+          cp libbox.aar "$GITHUB_WORKSPACE/libbox.aar"
+
+      # Печатаем сгенерированный Java-API: если Kotlin не сойдётся с AAR,
+      # точные сигнатуры будут видны в логе этого шага.
+      - name: Dump generated Java API
+        if: steps.cache-libbox.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/aar && cd /tmp/aar
+          unzip -o -q "$GITHUB_WORKSPACE/libbox.aar" classes.jar || exit 0
+          unzip -o -q classes.jar -d cls || exit 0
+          for c in Libbox PlatformInterface CommandServer CommandServerHandler TunOptions RoutePrefix \
+                   RoutePrefixIterator StringIterator StringBox OverrideOptions SystemProxyStatus \
+                   NetworkInterface NetworkInterfaceIterator InterfaceUpdateListener SetupOptions; do
+            echo "===== io.nekohasekai.libbox.$c"
+            javap -classpath cls "io.nekohasekai.libbox.$c" 2>/dev/null | head -60 || true
+          done
+
+      - name: Upload libbox.aar
+        uses: actions/upload-artifact@v4
+        with:
+          name: libbox
+          path: libbox.aar
+          compression-level: 0
+
   build:
+    name: Build APK
+    needs: libbox
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download libbox.aar
+        uses: actions/download-artifact@v4
+        with:
+          name: libbox
+          path: app/libs
+
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: Verify Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls -1 "$ANDROID_HOME" || true
-          ls -1 "$ANDROID_HOME/platforms" || true
-          ls -1 "$ANDROID_HOME/build-tools" || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+
+      - name: Show AAR
+        run: ls -lh app/libs
 
       - name: Build debug APK
         run: |
@@ -45,10 +158,10 @@ jobs:
           gradle :app:assembleDebug --no-daemon --stacktrace > build.log 2>&1
           code=$?
           if [ $code -ne 0 ]; then
-            grep -E "^e: |error:|Unresolved|Execution failed|What went wrong|Caused by" build.log | head -12 | while IFS= read -r l; do
+            grep -E "^e: |error:|Unresolved|Execution failed|What went wrong|Caused by" build.log | head -20 | while IFS= read -r l; do
               echo "::error::$l"
             done
-            tail -40 build.log
+            tail -60 build.log
             exit $code
           fi
 
@@ -70,12 +183,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ github.event.inputs.tag }}"
-          if [ -z "$TAG" ]; then TAG="v1.0"; fi
+          if [ -z "$TAG" ]; then TAG="obhod-1.2"; fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/Obhod.apk --clobber
           else
             gh release create "$TAG" dist/Obhod.apk \
-              --title "Процедурный Город $TAG" \
+              --title "Обход $TAG" \
               --notes-file RELEASE_NOTES.md \
               --target "$GITHUB_SHA"
           fi
