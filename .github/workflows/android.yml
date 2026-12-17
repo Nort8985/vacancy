@@ -40,7 +40,17 @@ jobs:
           gradle-version: "8.7"
 
       - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set +e
+          gradle :app:assembleDebug --no-daemon --stacktrace > build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            grep -E "^e: |error:|Unresolved|Execution failed|What went wrong|Caused by" build.log | head -12 | while IFS= read -r l; do
+              echo "::error::$l"
+            done
+            tail -40 build.log
+            exit $code
+          fi
 
       - name: Collect APK
         run: |
