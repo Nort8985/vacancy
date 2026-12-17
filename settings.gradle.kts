@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ProceduralCity"
+rootProject.name = "Obhod"
 include(":app")
