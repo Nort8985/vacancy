@@ -4,24 +4,20 @@ plugins {
 }
 
 android {
-    namespace = "com.nort8985.citygen"
+    namespace = "com.nort8985.obhod"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.nort8985.citygen"
+        applicationId = "com.nort8985.obhod"
         minSdk = 24
         targetSdk = 34
-        versionCode = 8
-        versionName = "1.7"
+        versionCode = 1
+        versionName = "1.0"
     }
 
     buildTypes {
-        debug {
-            isMinifyEnabled = false
-        }
-        release {
-            isMinifyEnabled = false
-        }
+        debug { isMinifyEnabled = false }
+        release { isMinifyEnabled = false }
     }
 
     compileOptions {
@@ -29,9 +25,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+    kotlinOptions { jvmTarget = "17" }
 }
 
 dependencies {
