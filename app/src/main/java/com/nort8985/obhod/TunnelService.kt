@@ -36,6 +36,9 @@ import java.net.URL
 import java.security.KeyStore
 import java.security.cert.X509Certificate
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import io.nekohasekai.libbox.NetworkInterface as BoxInterface
 import io.nekohasekai.libbox.Notification as BoxNotification
 
@@ -66,6 +69,7 @@ class TunnelService : VpnService(), PlatformInterface, CommandServerHandler {
             "https://www.gstatic.com/generate_204"
         )
         private const val HEALTH_INTERVAL = 25_000L
+        private const val PROBE_TIMEOUT = 2500
 
         @Volatile var running = false
         @Volatile var statusLine = "Не подключено"
@@ -175,7 +179,7 @@ class TunnelService : VpnService(), PlatformInterface, CommandServerHandler {
             log("профиль: ${config.summary()}")
 
             val json = try {
-                SingBoxConfig.build(config)
+                SingBoxConfig.build(config, ConfigStore(this).fragmentMode)
             } catch (e: Exception) {
                 log("профиль пропущен: ${e.message}")
                 continue
@@ -201,34 +205,53 @@ class TunnelService : VpnService(), PlatformInterface, CommandServerHandler {
         return null
     }
 
-    /** настоящая проверка: запрос идёт через туннель, поэтому виден реальный результат */
+    /**
+     * Настоящая проверка: запрос идёт через туннель, поэтому виден реальный результат.
+     * Два адреса опрашиваются одновременно с таймаутом 2.5 с — проверка заметно быстрее.
+     */
     private fun probe(): Boolean {
-        if (!sleepInterruptible(900)) return false
-        for (attempt in 1..2) {
-            if (stopRequested) return false
-            var connection: HttpURLConnection? = null
-            try {
-                val url = PROBE_URLS[(attempt - 1) % PROBE_URLS.size]
-                connection = URL(url).openConnection() as HttpURLConnection
-                connection.connectTimeout = 7000
-                connection.readTimeout = 7000
-                connection.instanceFollowRedirects = false
-                connection.setRequestProperty("User-Agent", "Obhod/1.2")
-                val code = connection.responseCode
-                if (code in 200..399) return true
-                log("проверка: HTTP $code")
-            } catch (e: Exception) {
-                Log.d(TAG, "probe failed: ${e.message}")
-            } finally {
+        if (!sleepInterruptible(600)) return false
+        if (stopRequested) return false
+        val success = AtomicBoolean(false)
+        val finished = CountDownLatch(PROBE_URLS.size)
+        val workers = PROBE_URLS.map { url ->
+            Thread({
                 try {
-                    connection?.disconnect()
-                } catch (e: Exception) {
-                    // ignore
+                    if (!success.get()) {
+                        var connection: HttpURLConnection? = null
+                        try {
+                            connection = URL(url).openConnection() as HttpURLConnection
+                            connection.connectTimeout = PROBE_TIMEOUT
+                            connection.readTimeout = PROBE_TIMEOUT
+                            connection.instanceFollowRedirects = false
+                            connection.setRequestProperty("User-Agent", "Obhod/1.3")
+                            val code = connection.responseCode
+                            if (code in 200..399) success.set(true)
+                        } catch (e: Exception) {
+                            Log.d(TAG, "probe $url: ${e.message}")
+                        } finally {
+                            try {
+                                connection?.disconnect()
+                            } catch (e: Exception) {
+                                // ignore
+                            }
+                        }
+                    }
+                } finally {
+                    finished.countDown()
                 }
+            }, "obhod-probe").also {
+                it.isDaemon = true
+                it.start()
             }
-            if (attempt == 1 && !sleepInterruptible(1500)) return false
         }
-        return false
+        try {
+            finished.await((PROBE_TIMEOUT + 700).toLong(), TimeUnit.MILLISECONDS)
+        } catch (e: InterruptedException) {
+            // выходим по остановке
+        }
+        workers.forEach { it.interrupt() }
+        return success.get()
     }
 
     private fun sleepInterruptible(millis: Long): Boolean {

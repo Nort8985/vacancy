@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var logView: TextView
     private lateinit var connectBtn: Button
     private lateinit var configView: TextView
+    private lateinit var fragmentBtn: Button
     private val REQ_VPN = 1001
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
@@ -89,6 +90,9 @@ class MainActivity : Activity() {
         root.addView(button("Добавить конфиг (ссылка)") { addConfigDialog() })
         root.addView(button("Загрузить подписку") { subscriptionDialog() })
         root.addView(button("Мои конфиги") { configListDialog() })
+        root.addView(button("Проверить серверы") { checkServers() })
+        fragmentBtn = button("Фрагментация TLS: ${store.fragmentModeName()}") { fragmentDialog() }
+        root.addView(fragmentBtn)
         root.addView(button("Диагностика сети") { runDiagnostics() })
 
         configView = TextView(this).apply {
@@ -129,11 +133,13 @@ class MainActivity : Activity() {
     private fun refresh() {
         val c = store.selected()
         val all = store.all()
+        fragmentBtn.text = "Фрагментация TLS: ${store.fragmentModeName()}"
+        val modeLine = "Фрагментация TLS: ${store.fragmentModeName()}"
         configView.text = if (c == null) {
             "Конфигов пока нет. Добавьте ссылку vless:// / ss:// / trojan:// / vmess:// " +
-                "или загрузите подписку."
+                "или загрузите подписку.\n$modeLine"
         } else {
-            "Выбран: ${c.summary()}\nВсего профилей: ${all.size}"
+            "Выбран: ${c.summary()}\nВсего профилей: ${all.size}\n$modeLine"
         }
 
         val running = TunnelService.running
@@ -261,6 +267,74 @@ class MainActivity : Activity() {
             .setNeutralButton("Удалить последний") { _, _ ->
                 store.remove(list.lastIndex)
                 refresh()
+            }
+            .setNegativeButton("Закрыть", null)
+            .show()
+    }
+
+    /** параллельная проверка всех серверов: TCP-коннект с замером задержки */
+    private fun checkServers() {
+        val list = store.all()
+        if (list.isEmpty()) {
+            toast("Список пуст")
+            return
+        }
+        statusView.text = "Проверяю ${list.size} серверов…"
+        logView.text = "Параллельная проверка серверов (таймаут 2.5 с)…"
+        Thread {
+            val results = ServerCheck.checkAll(list)
+            runOnUiThread {
+                val alive = results.count { it.ok }
+                statusView.text = "Серверы: $alive из ${results.size} отвечают"
+                logView.text = results.joinToString("\n") { it.line() } +
+                    "\n\nНажмите на строку в списке, чтобы выбрать профиль."
+                showServerResults(results)
+            }
+        }.start()
+    }
+
+    private fun showServerResults(results: List<ServerCheck.Result>) {
+        val labels = results.map { it.line() }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Проверка серверов")
+            .setItems(labels) { _, which ->
+                val chosen = results[which].config
+                val index = store.all().indexOfFirst { it.uri() == chosen.uri() }
+                if (index >= 0) store.selectedIndex = index
+                refresh()
+                toast(
+                    if (results[which].ok) "Выбран: ${chosen.summary()}"
+                    else "Не отвечает: ${chosen.host}:${chosen.port}"
+                )
+            }
+            .setNegativeButton("Закрыть", null)
+            .show()
+    }
+
+    /**
+     * Два способа дробления TLS-рукопожатия (помогает против DPI по SNI):
+     * record_fragment — режем на несколько TLS-записей (лёгкий режим),
+     * fragment — плюс разбиение на TCP-сегменты (сильный, медленнее).
+     */
+    private fun fragmentDialog() {
+        val modes = arrayOf(
+            "Выключена",
+            "Лёгкая — record_fragment (рекомендуется)",
+            "Сильная — fragment + record_fragment (медленнее)"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Фрагментация TLS")
+            .setSingleChoiceItems(modes, store.fragmentMode) { dialog, which ->
+                dialog.dismiss()
+                store.fragmentMode = which
+                refresh()
+                toast("Фрагментация TLS: ${store.fragmentModeName()}")
+                if (TunnelService.running) {
+                    startService(
+                        Intent(this, TunnelService::class.java).setAction(TunnelService.ACTION_STOP)
+                    )
+                    statusView.postDelayed({ startTunnelService() }, 1200)
+                }
             }
             .setNegativeButton("Закрыть", null)
             .show()

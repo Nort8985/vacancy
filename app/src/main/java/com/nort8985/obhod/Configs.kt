@@ -246,6 +246,20 @@ class ConfigStore(context: Context) {
 
     fun selected(): VpnConfig? = all().getOrNull(selectedIndex)
 
+    /**
+     * Фрагментация TLS: 0 — выключена, 1 — record_fragment (лёгкая),
+     * 2 — fragment + record_fragment (сильная). Дробление рукопожатия обходит DPI по SNI.
+     */
+    var fragmentMode: Int
+        get() = prefs.getInt("fragment", 1)
+        set(v) = prefs.edit().putInt("fragment", v).apply()
+
+    fun fragmentModeName(): String = when (fragmentMode) {
+        1 -> "лёгкая"
+        2 -> "сильная"
+        else -> "выключена"
+    }
+
     var subscriptionUrl: String
         get() = prefs.getString("sub", "") ?: ""
         set(v) = prefs.edit().putString("sub", v).apply()
